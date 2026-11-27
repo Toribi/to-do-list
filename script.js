@@ -21,6 +21,7 @@ const stopRecordingButton = document.querySelector("#stop-recording");
 let tasks = loadTasks();
 let currentFilter = "all";
 let statusTimeout = null;
+let reminderCheckRunning = false;
 let pendingLocation = null;
 let pendingAttachments = [];
 let mediaRecorder = null;
@@ -37,6 +38,40 @@ function showStatus(message, isError = false) {
       statusMessage.classList.remove("error");
     }, 5000);
   }
+}
+
+async function registerNotificationServiceWorker() {
+  if (!window.isSecureContext || !("serviceWorker" in navigator)) return null;
+
+  try {
+    await navigator.serviceWorker.register("./service-worker.js");
+    return await navigator.serviceWorker.ready;
+  } catch (error) {
+    console.error("Não foi possível registrar o Service Worker.", error);
+    return null;
+  }
+}
+
+const notificationRegistrationPromise = registerNotificationServiceWorker();
+
+async function showSystemNotification(title, options) {
+  if (!window.isSecureContext) {
+    throw new Error("Notificações exigem uma conexão segura HTTPS.");
+  }
+  if (!("Notification" in window) || Notification.permission !== "granted") {
+    throw new Error("A permissão para notificações não está concedida.");
+  }
+
+  const registration = await notificationRegistrationPromise;
+  if (registration && "showNotification" in registration) {
+    await registration.showNotification(title, {
+      ...options,
+      icon: new URL("./taskflow-icon.svg", window.location.href).href
+    });
+    return;
+  }
+
+  new Notification(title, options);
 }
 
 function loadTasks() {
@@ -369,6 +404,10 @@ stopRecordingButton.addEventListener("click", () => {
 });
 
 document.querySelector("#enable-notifications").addEventListener("click", async () => {
+  if (!window.isSecureContext) {
+    showStatus("Notificações precisam que o app seja aberto por HTTPS.", true);
+    return;
+  }
   if (!("Notification" in window)) {
     showStatus("As notificações não estão disponíveis neste navegador.", true);
     return;
@@ -377,14 +416,14 @@ document.querySelector("#enable-notifications").addEventListener("click", async 
   try {
     const permission = await Notification.requestPermission();
     if (permission === "granted") {
-      new Notification("TaskFlow", { body: "Notificações ativadas!" });
-      showStatus("Notificações ativadas.");
+      await showSystemNotification("TaskFlow", { body: "Notificações ativadas!" });
+      showStatus("Notificações ativadas. No iPhone, abra o app pela Tela de Início.");
     } else {
       showStatus("A permissão para notificações não foi concedida.", true);
     }
   } catch (error) {
     console.error("Não foi possível ativar as notificações.", error);
-    showStatus("Não foi possível ativar as notificações.", true);
+    showStatus("Permissão concedida, mas o navegador não exibiu a notificação. Use HTTPS e, no iPhone, instale o app na Tela de Início.", true);
   }
 });
 
@@ -431,27 +470,32 @@ taskForm.addEventListener("submit", (event) => {
   showStatus("Tarefa adicionada.");
 });
 
-function checkReminders() {
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
+async function checkReminders() {
+  if (reminderCheckRunning || !("Notification" in window) || Notification.permission !== "granted") return;
   const now = Date.now();
   let changed = false;
 
-  tasks.forEach((task) => {
-    if (task.reminder && !task.reminded && !task.completed && new Date(task.reminder).getTime() <= now) {
-      try {
-        new Notification(`Lembrete: ${task.name}`, {
-          body: task.description || "Sua tarefa está agendada para agora."
-        });
-        task.reminded = true;
-        changed = true;
-      } catch (error) {
-        console.error("Não foi possível exibir o lembrete.", error);
-        showStatus("Não foi possível exibir um lembrete.", true);
+  reminderCheckRunning = true;
+  try {
+    for (const task of tasks) {
+      if (task.reminder && !task.reminded && !task.completed && new Date(task.reminder).getTime() <= now) {
+        try {
+          await showSystemNotification(`Lembrete: ${task.name}`, {
+            body: task.description || "Sua tarefa está agendada para agora."
+          });
+          task.reminded = true;
+          changed = true;
+        } catch (error) {
+          console.error("Não foi possível exibir o lembrete.", error);
+          showStatus("Não foi possível exibir um lembrete. Verifique o HTTPS e as permissões do app.", true);
+        }
       }
     }
-  });
 
-  if (changed) saveTasks();
+    if (changed) saveTasks();
+  } finally {
+    reminderCheckRunning = false;
+  }
 }
 
 renderTasks();
