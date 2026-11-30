@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Organize tarefas com localização, anexos, áudio e lembretes.">
+  <meta name="theme-color" content="#f7f2fa">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TaskFlow">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='128' fill='%236750a4'/%3E%3Cpath d='m125 260 85 85 177-178' fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='42'/%3E%3C/svg%3E">
+  <title>TaskFlow | Lista de tarefas</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="app-bar">
+    <a class="brand" href="#" aria-label="TaskFlow, início">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="m5 12 4 4L19 6"></path>
+        </svg>
+      </span>
+      <span>TaskFlow</span>
+    </a>
+    <button class="icon-button notification-button" id="enable-notifications" type="button"
+            aria-label="Ativar notificações" title="Ativar notificações">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+        <path d="M10 21h4"></path>
+      </svg>
+      <span>Notificações</span>
+    </button>
+  </header>
+
+  <main class="app-shell">
+    <div class="workspace">
+      <section class="welcome" aria-labelledby="welcome-title">
+        <p class="eyebrow">SEU ESPAÇO, SEU RITMO</p>
+        <h1 id="welcome-title">Um passo de cada vez.</h1>
+        <p class="intro">Organize suas tarefas e abra espaço para o que importa.</p>
+      </section>
+
+      <section class="progress-summary" aria-label="Progresso das tarefas">
+        <div class="progress-copy">
+          <span class="progress-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="m5 12 4 4L19 6"></path>
+            </svg>
+          </span>
+          <div>
+            <p class="progress-title" id="progress-label">Comece adicionando sua primeira tarefa</p>
+            <p class="progress-caption">Seu progresso de hoje</p>
+          </div>
+        </div>
+        <div class="progress-track" id="progress-bar" role="progressbar"
+             aria-label="Tarefas concluídas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="progress-fill" id="progress-fill"></span>
+        </div>
+      </section>
+
+      <section class="create-section" aria-labelledby="create-title">
+        <h2 class="section-title" id="create-title">Adicionar tarefa</h2>
+        <form id="task-form">
+          <div class="quick-add">
+            <label class="sr-only" for="task-name">Nome da tarefa</label>
+            <input id="task-name" name="name" type="text" maxlength="120" required
+                   placeholder="O que você precisa fazer?">
+            <button class="button button-filled add-button" type="submit">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+              <span>Adicionar</span>
+            </button>
+          </div>
+
+          <details class="task-options">
+            <summary>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+              <span>Adicionar detalhes ou recursos</span>
+            </summary>
+            <div class="advanced-fields">
+              <div class="field">
+                <label for="task-description">Descrição <span>(opcional)</span></label>
+                <textarea id="task-description" name="description" rows="3" maxlength="1000"
+                          placeholder="Adicione mais informações"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="task-reminder">Data e horário do lembrete <span>(opcional)</span></label>
+                <input id="task-reminder" name="reminder" type="datetime-local">
+                <small>O lembrete funciona enquanto esta página estiver aberta.</small>
+              </div>
+
+              <section class="form-section" aria-labelledby="location-title">
+                <div class="section-heading">
+                  <div>
+                    <h3 id="location-title">Localização</h3>
+                    <p id="location-status">Nenhuma localização adicionada.</p>
+                  </div>
+                  <button class="button button-outlined" id="add-location" type="button">
+                    Adicionar localização
+                  </button>
+                </div>
+              </section>
+
+              <section class="form-section" aria-labelledby="audio-title">
+                <h3 id="audio-title">Áudio</h3>
+                <div class="button-row">
+                  <button class="button button-outlined" id="start-recording" type="button">
+                    Gravar áudio
+                  </button>
+                  <button class="button button-outlined" id="stop-recording" type="button" disabled>
+                    Parar gravação
+                  </button>
+                </div>
+                <div class="pending-list" id="pending-audio" aria-live="polite"></div>
+              </section>
+
+              <section class="form-section" aria-labelledby="attachment-title">
+                <h3 id="attachment-title">Arquivos</h3>
+                <label class="file-picker" for="task-files">Anexar imagens ou documentos</label>
+                <input id="task-files" type="file" accept="image/*,.pdf,.txt,.doc,.docx" multiple>
+                <div class="pending-list" id="pending-files" aria-live="polite"></div>
+              </section>
+            </div>
+          </details>
+        </form>
+      </section>
+    </div>
+
+    <section class="tasks-section" aria-labelledby="tasks-title">
+      <div class="tasks-heading">
+        <div>
+          <p class="eyebrow">PLANEJAMENTO</p>
+          <h2 id="tasks-title">Suas tarefas</h2>
+        </div>
+        <span class="task-count" id="task-count">0 tarefas</span>
+      </div>
+      <div class="filter-row" role="group" aria-label="Filtrar tarefas">
+        <button class="filter-chip is-selected" type="button" data-filter="all" aria-pressed="true">Todas</button>
+        <button class="filter-chip" type="button" data-filter="pending" aria-pressed="false">Pendentes</button>
+        <button class="filter-chip" type="button" data-filter="completed" aria-pressed="false">Concluídas</button>
+      </div>
+      <div class="task-list" id="task-list"></div>
+      <p class="empty-state" id="empty-state">
+        <span class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path d="M8 5h12M8 12h12M8 19h12M3 5h.01M3 12h.01M3 19h.01"></path>
+          </svg>
+        </span>
+        <span>Ainda não há tarefas. Adicione a primeira acima.</span>
+      </p>
+    </section>
+    <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>
